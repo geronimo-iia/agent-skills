@@ -1,6 +1,18 @@
 # Agent Skills
 
-Collection of skills for AI-assisted development. Each skill provides specific capabilities that agents can discover and load.
+A Claude Code plugin providing skills for AI-assisted development — research papers, Python projects, and GitHub Pages setup.
+
+## Installation
+
+```bash
+claude plugin add https://github.com/geronimo-iia/agent-skills
+```
+
+Or local:
+
+```bash
+claude --plugin-dir ./agent-skills
+```
 
 ## Skills
 

@@ -1,0 +1,9 @@
+{
+  "name": "agent-skills",
+  "version": "1.0.0",
+  "description": "Skills for AI-assisted development — research papers, Python projects, GitHub Pages.",
+  "author": { "name": "geronimo-iia" },
+  "license": "MIT",
+  "repository": "https://github.com/geronimo-iia/agent-skills",
+  "keywords": ["skills", "research", "python", "github-pages", "knowledge-base"]
+}

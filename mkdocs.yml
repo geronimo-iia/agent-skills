@@ -42,10 +42,10 @@ markdown_extensions:
 nav:
   - Home: README.md
   - Skills:
-    - python-setup: python-setup/SKILL.md
-    - github-pages-setup: github-pages-setup/SKILL.md
-    - research-paper: research-paper/SKILL.md
-    - research-extraction: research-extraction/SKILL.md
+    - research-paper: skills/research-paper/SKILL.md
+    - research-extraction: skills/research-extraction/SKILL.md
+    - python-setup: skills/python-setup/SKILL.md
+    - github-pages-setup: skills/github-pages-setup/SKILL.md
 
   - Reference:
     - Changelog: CHANGELOG.md

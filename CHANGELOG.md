@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-07-27
+
+### Added
+
+- `.claude-plugin/plugin.json` — repo is now a Claude Code plugin (`claude plugin add`)
+- `research-extraction` skill — deep multi-source corpus extraction with subagent/reviewer pattern and confidence annotation
+- `python-setup` skill — unified Python project scaffold + quality checks (uv, ruff, pyright, pytest)
+
+### Changed
+
+- Skills moved into `skills/` subdirectory to match Claude plugin convention
+- `research-paper` skill v0.2.0 — confidence annotation system (`[DIRECT]`/`[INFERRED]`/`[SPECULATIVE]`), KB divergence markers, inline PDF extraction (marker-pdf tips merged in)
+- `github-pages-setup` skill — templates inlined, removed external file dependencies
+- README — installation instructions added, skill order by value
+
+### Removed
+
+- `agentctl` artifacts: `agentctl.toml`, `index.json`, all `lifecycle.yaml` files, CI agentctl pipeline
+- `python-scaffold`, `python-quality`, `semantic-commit`, `asdf`, `jq`, `handoff` skills (deprecated)
+- `marker-pdf` skill (key content merged into `research-paper`)
+- `agentctl` skill (superseded by native Claude Code tooling)
+
 ## [0.3.0] - 2026-07-16
 
 ### Added

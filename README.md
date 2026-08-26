@@ -4,11 +4,14 @@ A Claude Code plugin providing skills for knowledge-base research, PDF extractio
 
 ## Installation
 
+From the marketplace:
+
 ```bash
-claude plugin add https://github.com/geronimo-iia/agent-skills
+/plugin marketplace add geronimo-iia/agent-skills
+/plugin install agent-skills@geronimo-iia
 ```
 
-Or local:
+Or local (session only):
 
 ```bash
 claude --plugin-dir ./agent-skills

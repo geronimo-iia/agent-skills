@@ -1,6 +1,6 @@
 # Agent Skills
 
-A Claude Code plugin providing skills for AI-assisted development — research papers, Python projects, and GitHub Pages setup.
+A Claude Code plugin providing skills for knowledge-base research, PDF extraction, and slop-free writing.
 
 ## Installation
 
@@ -18,10 +18,11 @@ claude --plugin-dir ./agent-skills
 
 | Skill | Description |
 |---|---|
-| [research-paper](skills/research-paper/SKILL.md) | Process academic papers (PDF or URL) into a knowledge base via extract → analysis → synthesis pipeline |
-| [research-extraction](skills/research-extraction/SKILL.md) | Deep extraction of research corpora into structured knowledge documents using a subagent/reviewer pattern |
-| [python-setup](skills/python-setup/SKILL.md) | Scaffold Python projects and run quality checks with uv, ruff, pyright, pytest |
-| [github-pages-setup](skills/github-pages-setup/SKILL.md) | Set up GitHub Pages with MkDocs Material and automatic deployment workflow |
+| [research-paper](skills/research-paper/SKILL.md) | Process a single paper (PDF or URL) into a KB topic — extraction, structured analysis, confidence-annotated claims, synthesis impact |
+| [research-extraction](skills/research-extraction/SKILL.md) | Deep extraction of multi-source corpora with multi-axis review, resumable workflow, and status tracking |
+| [pdf-parse](skills/pdf-parse/SKILL.md) | Dual-path PDF extraction: xberg for machine-readable PDFs, marker-pdf for scanned/image PDFs, pdftotext fallback |
+| [kb-conventions](skills/kb-conventions/SKILL.md) | Canonical KB layout, source.md schema, confidence annotation markers, analysis frontmatter, synthesis impact rules |
+| [anti-slop](skills/anti-slop/SKILL.md) | Strip AI slop from written artifacts — structural rules, slop-pattern detection, formatting rules, self-audit checklist |
 
 ## License
 

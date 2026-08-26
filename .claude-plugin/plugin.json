@@ -1,9 +1,28 @@
 {
   "name": "agent-skills",
-  "version": "1.0.0",
-  "description": "Skills for AI-assisted development — research papers, Python projects, GitHub Pages.",
+  "version": "1.1.0",
+  "description": "Skills for knowledge-base research, PDF extraction, and slop-free writing.",
   "author": { "name": "geronimo-iia" },
   "license": "MIT",
   "repository": "https://github.com/geronimo-iia/agent-skills",
-  "keywords": ["skills", "research", "python", "github-pages", "knowledge-base"]
+  "keywords": ["skills", "research", "knowledge-base", "pdf", "writing", "anti-slop"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agent Skills",
+    "shortDescription": "Research, PDF extraction, and knowledge-base management skills",
+    "longDescription": "A collection of skills for building and maintaining a structured knowledge base from academic papers and other sources.\n\nIncludes:\n\nresearch-paper: Process a single PDF or URL into a KB topic — extraction, structured analysis, confidence-annotated claims, synthesis impact.\n\nresearch-extraction: Multi-source deep extraction with multi-axis review, resumable workflow, and status tracking.\n\npdf-parse: Dual-path PDF extraction — xberg for machine-readable PDFs, marker-pdf for scanned/image PDFs, pdftotext fallback.\n\nkb-conventions: Canonical KB layout, confidence annotation markers, source.md schema, analysis frontmatter, synthesis impact rules.\n\nanti-slop: Strip AI slop patterns from written artifacts — structural rules, confidence theater, false enumeration, formatting abuse.\n\ngithub-pages-setup: Set up a GitHub Pages site from a repository.\n\npython-setup: Bootstrap a Python project with standard tooling.",
+    "developerName": "geronimo-iia",
+    "category": "Productivity",
+    "capabilities": [
+      "Research",
+      "PDF extraction",
+      "Knowledge base",
+      "Writing quality"
+    ],
+    "defaultPrompt": [
+      "analyse this paper: (pdf path or url)",
+      "extract sources into (topic): (source list)",
+      "parse this pdf: (path)"
+    ]
+  }
 }

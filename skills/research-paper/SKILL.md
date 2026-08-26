@@ -7,7 +7,7 @@ description: >-
   a research paper into the knowledge base. Do NOT use for general web pages or blog
   posts. For multi-source deep extraction, use research-extraction instead.
 metadata:
-  version: "0.2.0"
+  version: "0.4.0"
 ---
 
 # Research Paper Processing
@@ -15,6 +15,9 @@ metadata:
 Processes an academic paper into the knowledge repository following the
 `sources → extract → analysis → studies → synthesis` pipeline.
 Produces confidence-annotated claims traceable to exact source sections.
+
+Apply `kb-conventions` skill for annotation markers, KB directory layout,
+frontmatter schema, and synthesis impact rules.
 
 ## When to use
 
@@ -24,74 +27,48 @@ Produces confidence-annotated claims traceable to exact source sections.
 
 For multiple sources requiring multi-axis extraction, use `research-extraction` instead.
 
-## Confidence annotation
-
-Every non-trivial claim carries one marker:
-
-| Marker | Meaning | Required extra |
-|---|---|---|
-| `[DIRECT]` | Verbatim or near-verbatim | Fenced quote block with exact passage |
-| `[INFERRED]` | Derived from 2+ passages | All section numbers + one-sentence reasoning |
-| `[SPECULATIVE]` | Not grounded in specific passage | `> ⚠ SPECULATIVE:` block below |
-
-KB divergence markers:
-
-| Marker | Meaning |
-|---|---|
-| `> ⚠ DIVERGES FROM KB:` | Contradicts or extends existing KB |
-| `> ✦ NEW:` | Not present in KB |
-| `> ∅ NOT FOUND IN SOURCE:` | Paper is silent on this topic (absence is data) |
-
 ## Step 1 — Identify paper and topic
 
 Ask the user (or infer from context):
 - Paper source: URL or local PDF path
 - Target topic directory within the knowledge base
-- Create the topic directory if it does not exist
+- Create the topic directory if it does not exist (see `kb-conventions` for layout)
 
 ## Step 2 — Acquire the source
 
 ### URL
 
 ```bash
-curl -L "<url>" -o "<topic>/sources/<slug>.pdf"
+mkdir -p "<topic>/sources/<slug>"
+curl -L "<url>" -o "<topic>/sources/<slug>/original.pdf"
 ```
 
 Skip if file already exists.
 
 ### Local PDF
 
-Copy to `<topic>/sources/<filename>.pdf` if not already there.
+Copy to `<topic>/sources/<slug>/original.pdf` if not already there.
+
+### Create source.md
+
+Create `<topic>/sources/<slug>/source.md` using the template from `kb-conventions`.
+Fill `title`, `type`, `summary`, `tags`, `status: draft`, `last_updated` from what is already known (title page, URL, user context).
+Leave `tldr`, `claims`, `concepts` empty — populated after Step 4.
 
 ## Step 3 — Extract text
 
-Install marker-pdf if not already available:
+Use the `pdf-parse` skill to extract text. It selects the right tool automatically
+(xberg for machine-readable, marker-pdf via uvx for scanned) and handles tool installation.
 
-```bash
-uv tool install marker-pdf
-```
+For academic papers, prefer marker-pdf with `--use_llm --force_ocr` for best quality.
 
-```bash
-# Academic papers (best quality — slower)
-marker_single "<topic>/sources/<filename>.pdf" --use_llm --force_ocr --output_dir "<topic>/extract/"
-
-# Standard PDFs (faster)
-marker_single "<topic>/sources/<filename>.pdf" --output_dir "<topic>/extract/"
-
-# Large PDFs — split by page range to avoid OOM
-marker_single "<topic>/sources/<filename>.pdf" --page_range "0-49" --output_dir "<topic>/extract/part1"
-marker_single "<topic>/sources/<filename>.pdf" --page_range "50-99" --output_dir "<topic>/extract/part2"
-
-# Fallback if marker-pdf unavailable
-pdftotext "<topic>/sources/<filename>.pdf" "<topic>/extract/<slug>.txt"
-```
-
-Output goes to `<topic>/extract/`. marker-pdf produces a subdirectory per document; pdftotext produces a single `.txt`.
+Output goes to `<topic>/sources/<slug>/extracted.md`.
 
 ## Step 4 — Produce a structured analysis
 
-Read the extracted text and any existing KB documents in `<topic>/synthesis/` and
-`<topic>/analysis/`. Write the analysis to `<topic>/analysis/analysis-<slug>-comprehensive.md`.
+Read `<topic>/sources/<slug>/extracted.md` and any existing KB documents in
+`<topic>/synthesis/` and `<topic>/analysis/`. Write the analysis to
+`<topic>/analysis/<slug>.md` using the frontmatter schema from `kb-conventions`.
 
 ### Required sections
 
@@ -106,43 +83,33 @@ Read the extracted text and any existing KB documents in `<topic>/synthesis/` an
 9. **Relation to existing KB** — cross-reference with `<topic>/analysis/` and `<topic>/synthesis/`; flag `⚠ DIVERGES FROM KB` or `✦ NEW` where relevant
 10. **Glossary** — domain-specific terms introduced, each with `[DIRECT]` definition
 
-### Frontmatter
+## Step 4b — Update source.md
 
-```yaml
----
-title: "Analysis: <Paper Title>"
-summary: "<one-line summary>"
-read_when:
-  - <when to read this analysis>
-status: active
-last_updated: "<today>"
-source: "<filename>.pdf"
----
-```
+After completing the analysis, update `<topic>/sources/<slug>/source.md`:
+
+- `tldr`: one-sentence key takeaway derived from the Core thesis section
+- `status`: `active` (was `draft`)
+- `concepts`: slugs of any `<topic>/synthesis/` pages this source informs
+- `sources`: slugs of cited papers if this is a survey
+- `confidence`: raise to 0.8–1.0 if claims are verified `[DIRECT]`; keep at 0.5 if mostly `[INFERRED]`
+- `claims`: add 3–7 key claims from the analysis using the claim schema in `kb-conventions`
 
 ## Step 5 — Update analysis index
 
-If `<topic>/analysis/README.md` exists, add an entry for the new paper.
-If it does not exist, create it with a minimal index.
+See `kb-conventions` for index format. Add entry to `<topic>/analysis/README.md`;
+create it if absent.
 
 ## Step 6 — Assess synthesis impact
 
-Read existing synthesis documents in `<topic>/synthesis/` and determine:
-
-- Does this paper introduce concepts not yet in the synthesis? → flag `✦ NEW`
-- Does it contradict or refine existing claims? → flag `⚠ DIVERGES FROM KB`
-- Is the paper silent on key synthesis topics? → flag `∅ NOT FOUND IN SOURCE`
-
-If impact is significant:
-- Small addition → update the synthesis document directly
-- Large integration → create a study in `<topic>/studies/` documenting the work needed
+See `kb-conventions` for synthesis impact rules and divergence markers.
 
 ## Output summary
 
 ```
-✓ Source:    <topic>/sources/<filename>.pdf
-✓ Extract:   <topic>/extract/<slug>.txt (or marker-pdf output dir)
-✓ Analysis:  <topic>/analysis/analysis-<slug>-comprehensive.md
+✓ Source:    <topic>/sources/<slug>/original.pdf
+✓ Extract:   <topic>/sources/<slug>/extracted.md
+✓ Metadata:  <topic>/sources/<slug>/source.md
+✓ Analysis:  <topic>/analysis/<slug>.md
 ✓ Index:     <topic>/analysis/README.md
 ~ Synthesis: <NEW / DIVERGES / no impact>
 ```

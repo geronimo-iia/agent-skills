@@ -1,0 +1,12 @@
+{
+  "name": "agent-skills",
+  "owner": {
+    "name": "geronimo-iia"
+  },
+  "plugins": [
+    {
+      "name": "agent-skills",
+      "source": "./"
+    }
+  ]
+}

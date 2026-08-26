@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-08-26
+
+### Added
+
+- `pdf-parse` skill — dual-path PDF extraction: xberg for machine-readable PDFs, marker-pdf via uvx for scanned/image PDFs, pdftotext fallback; includes tool install, update, cache, and uninstall
+- `kb-conventions` skill — canonical KB directory layout (`sources/<slug>/`, `analysis/`, `drafts/`, `synthesis/`), source.md template (paper.json schema), confidence annotation markers, analysis frontmatter schema, synthesis impact rules, anti-slop reference
+- `anti-slop` skill — structural writing rules, four slop-pattern detectors (confidence theater, false enumeration, balance theater, fake precision), formatting rules (no `---` separators, header discipline, bold discipline, table theater, concept inflation), self-audit checklist
+- `.claude-plugin/marketplace.json` — repo registered for Claude Code marketplace discovery
+
+### Changed
+
+- `research-paper` skill v0.4.0 — delegates PDF extraction to `pdf-parse`; delegates KB conventions to `kb-conventions`; adds source.md creation at Step 2 and population at Step 4b; updated directory layout to `sources/<slug>/extracted.md`
+- `research-extraction` skill — new `Acquisition` phase runs research-paper Steps 1–3 per source automatically (mkdir, acquire, pdf-parse, source.md creation); adds status file (`extraction-status.md`), runId persistence (`extraction-runid.txt`), per-axis issue logs (`review-issues-<axis>.md`), axis idempotency; updated paths to `sources/<slug>/` layout
+- `.claude-plugin/plugin.json` v1.1.0 — added `skills` pointer, `interface` block with all skills described, updated keywords
+- README — updated description and skill table to include pdf-parse, kb-conventions, anti-slop
+
+### Removed
+
+- `mkdocs.yml` and `.github/workflows/pages-build-deployment.yml` — MkDocs/GitHub Pages removed; consumer is Claude Code, not a browser; `docs_dir: mkdocs_temp` pattern was fragile
+- `github-pages-setup` skill — moved to `deprecated/`; inconsistent to provide a skill that automates a pattern we removed from this repo
+- `python-setup` skill — moved to `deprecated/`; to be replaced by an llm-wiki Python conventions page
+
 ## [1.0.0] - 2026-07-27
 
 ### Added

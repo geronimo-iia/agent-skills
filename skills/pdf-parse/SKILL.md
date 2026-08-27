@@ -31,7 +31,9 @@ Dual-path extraction pipeline. Selects tool based on PDF type.
 xberg --version
 
 # Install (macOS)
-brew install xberg-io/tap/xberg
+brew tap xberg-io/tap
+brew install xberg
+
 
 # Install (Linux / no brew)
 # Download binary from https://github.com/xberg-io/xberg/releases
@@ -65,39 +67,44 @@ apt-get install poppler-utils
 ## Step 2 — Detect PDF type
 
 ```bash
-# Preferred: xberg detect
+# xberg detect — confirms file is a valid PDF (returns MIME type only)
 xberg detect "<path/to/file.pdf>"
 
-# Alternative: pdfinfo (poppler)
+# To distinguish machine-readable vs scanned, use pdfinfo
 pdfinfo "<path/to/file.pdf>"
 ```
 
+**Known limitation:** `xberg detect` returns `application/pdf` for all PDFs — it does NOT distinguish machine-readable from scanned. Use it only to confirm the file is a valid PDF.
+
 **Decision rule:**
 
-- xberg detect reports machine-readable / text-based → Step 3A (xberg)
-- xberg detect reports image / scanned → Step 3B (marker-pdf)
-- xberg unavailable: pdfinfo shows `Pages: N` with no text metadata → Step 3B (marker-pdf)
+- pdfinfo shows `Pages: N` and text content present (non-zero `Characters:`) → Step 3A (xberg)
+- pdfinfo shows `Characters: 0` or very low → Step 3B (marker-pdf, likely scanned)
+- xberg unavailable → Step 3B (marker-pdf) or Step 3C (pdftotext fallback)
 - Neither tool available → Step 3C (pdftotext fallback)
 
 ## Step 3 — Extract
 
 ### 3A — Machine-readable PDF → xberg
 
+**Warning:** xberg writes WARN-level log lines to **stdout**, not stderr. Using `>` redirection captures them inside the output file. Always use `--output` to avoid polluted Markdown.
+
 ```bash
 # Markdown output (default, RAG-friendly)
-xberg extract "<path/to/file.pdf>" --format markdown --output "<output/file.md>"
+xberg extract "<path/to/file.pdf>" --content-format markdown --output "<output/file.md>"
 
 # JSON output (structured tree)
-xberg extract "<path/to/file.pdf>" --format json --output "<output/file.json>"
+xberg extract "<path/to/file.pdf>" --content-format json --output "<output/file.json>"
+
+# With page markers (useful for large PDFs — adds <!-- page N --> separators)
+xberg extract "<path/to/file.pdf>" --content-format markdown --page-markers true --output "<output/file.md>"
 
 # Batch extraction
-xberg batch "<input_dir/" --format markdown --output-dir "<output_dir/"
+xberg batch "<input_dir/" --content-format markdown --output-dir "<output_dir/"
 
-# Page range
-xberg extract "<path/to/file.pdf>" --format markdown --pages "1-50" --output "<output/part1.md>"
-
-# Large file: stream to avoid OOM
-xberg extract "<path/to/file.pdf>" --format markdown --stream --output "<output/file.md>"
+# If --output is unavailable and stdout redirect is the only option, strip WARN lines after:
+xberg extract "<path/to/file.pdf>" --content-format markdown > /tmp/raw.md
+grep -v '^WARN' /tmp/raw.md > "<output/file.md>"
 ```
 
 ### 3B — Scanned / image PDF → marker-pdf
@@ -204,10 +211,10 @@ rm -rf "$(uvx env --path 2>/dev/null || echo ~/.cache/uv/tool-environments)"
 
 | Scenario | Command |
 |---|---|
-| Machine-readable PDF → Markdown | `xberg extract file.pdf --format markdown` |
+| Machine-readable PDF → Markdown | `xberg extract file.pdf --content-format markdown --output file.md` |
 | Scanned PDF, no LLM | `uvx marker-pdf marker_single file.pdf --force_ocr --output_dir out/` |
 | Academic paper, best quality | `uvx marker-pdf marker_single file.pdf --use_llm --force_ocr --output_dir out/` |
-| Large PDF (> 100 pages), machine-readable | `xberg batch` or `xberg extract --pages` in chunks |
+| Large PDF (> 100 pages), machine-readable | `xberg extract --content-format markdown --page-markers true --output file.md` then split by `<!-- page N -->` markers |
 | Large scanned PDF | marker-pdf with `--page_range` in chunks |
 | CI / no ML deps allowed | `xberg extract` only |
 | Fallback / minimal env | `pdftotext file.pdf out.txt` |

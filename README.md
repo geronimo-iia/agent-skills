@@ -30,11 +30,6 @@ claude --plugin-dir ./agent-skills
 | [coding-agent](skills/coding-agent/SKILL.md) | Orchestrate Claude Code as background processes — parallel PR reviews, parallel issue fixing with git worktrees |
 | [oracle](skills/oracle/SKILL.md) | Second-model review pattern: bundle prompt + files for cross-validation, debugging, or independent analysis |
 | [summarize](skills/summarize/SKILL.md) | Composable pipeline for summarizing URLs, PDFs, audio, and YouTube — llm + markitdown + Jina Reader + fabric |
+| [wiki-ingest-pdf](skills/wiki-ingest-pdf/SKILL.md) | Add one or more PDFs as wiki sources — folder layout, extraction, structured analysis, index update, and ingest. Requires [llm-wiki](https://github.com/geronimo-iia/llm-wiki) and [llm-wiki-skills](https://github.com/geronimo-iia/llm-wiki-skills). |
 
-## License
-
-[MIT](LICENSE.md)
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+MIT licensed. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

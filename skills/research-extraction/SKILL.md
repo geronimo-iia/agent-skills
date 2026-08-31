@@ -8,7 +8,7 @@ description: >-
   confidence-annotated claims, cross-document tracing, and reviewer-gated
   progression. Do NOT use for single-paper analysis — use research-paper instead.
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Research Extraction
@@ -388,6 +388,12 @@ You are a research extraction assistant continuing a multi-session extraction.
 Prior phases are complete. Do NOT re-read source files. Use only the facts below.
 ${skipExtractor}
 
+## Working memory dump — read this file before writing anything
+${args.outputDir}/step0-working-memory-dump.md
+This file contains exact source slugs, section headings, equation numbers, and quoted passages.
+Use it as your authoritative reference for all citations — do NOT guess section headings or slug names.
+For every fact the working memory dump marks as ✦ NEW, the corresponding section in your output MUST carry a standalone `> ✦ NEW:` block. Do not silently drop NEW markers.
+
 ## Your only task
 Write extraction document for axis: ${axis.name}
 Output file: ${axis.outputFile}
@@ -667,3 +673,6 @@ Completed agent() calls return from cache instantly; only failed/new calls re-ru
 
 **Cross-document data-flow table Document column cites the extraction file itself**
 → Document column must cite the original source (thesis §, paper §, wiki/ slug). The extraction document is not a source.
+
+**Extractor guesses section headings and source slugs**
+→ Root cause: extractor receives `carriedFacts` (a compressed summary) but has no direct access to source text. It will fabricate section headings like `§"Basal synapses"` when the real heading is `§"Neurons Reliably Recognize Multiple Sparse Patterns"`, or confuse source slug assignments. Fix is already in the workflow script: the axis extractor is instructed to read `step0-working-memory-dump.md` as its authoritative citation reference. If wrong headings keep appearing, verify the working memory dump actually contains correct headings for the section in question.

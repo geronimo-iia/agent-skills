@@ -112,6 +112,7 @@ Every file in `<topic>/analysis/` must begin with:
 ```yaml
 ---
 title: "Analysis: <Document Title>"
+type: note
 summary: "<one-line summary>"
 read_when:
   - <condition under which this analysis is the right thing to read>
@@ -120,6 +121,8 @@ last_updated: "<YYYY-MM-DD>"
 source: "sources/<slug>/original.pdf"
 ---
 ```
+
+**Critical:** `type: note` is required — the wiki indexer silently skips pages without it.
 
 ## Analysis index
 

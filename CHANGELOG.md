@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-08-31
+
+### Added
+
+- `wiki-ingest-pdf` skill — add one or more PDFs as first-class wiki sources; folder layout (`sources/<slug>/extracted/`, `analysis/`), PDF extraction via `pdf-parse`, structured analysis via `research-paper`, source.md creation, `sources/index.md` update, and `wiki_ingest` ingest. Requires [llm-wiki](https://github.com/geronimo-iia/llm-wiki) and [llm-wiki-skills](https://github.com/geronimo-iia/llm-wiki-skills).
+
+### Changed
+
+- `plugin.json` v1.3.0 — added `wiki-ingest-pdf` to `longDescription`, `keywords`, and `defaultPrompt`
+- `marketplace.json` — updated description to mention wiki ingest
+- README — added `wiki-ingest-pdf` to skills table with llm-wiki/llm-wiki-skills dependency links
+
 ## [1.2.0] - 2026-08-31
 
 ### Added

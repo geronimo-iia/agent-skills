@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "geronimo-agent-skills",
-  "description": "Agent skills by geronimo-iia — research, PDF extraction, coding agents, and more.",
+  "description": "Agent skills by geronimo-iia — research, PDF extraction, wiki ingest, coding agents, and more.",
   "owner": {
     "name": "geronimo-iia",
     "url": "https://github.com/geronimo-iia"

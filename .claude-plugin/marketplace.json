@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "agent-skills",
+      "name": "geronimo-skills",
       "source": "https://github.com/geronimo-iia/agent-skills"
     }
   ]

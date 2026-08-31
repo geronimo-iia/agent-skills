@@ -8,7 +8,8 @@ From the marketplace:
 
 ```bash
 /plugin marketplace add geronimo-iia/agent-skills
-/plugin install geronimo-skills@geronimo-iia
+/plugin marketplace update geronimo-agent-skills
+/plugin install geronimo-skills@geronimo-agent-skills
 ```
 
 Or local (session only):

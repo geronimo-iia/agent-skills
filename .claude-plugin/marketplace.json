@@ -1,12 +1,17 @@
 {
-  "name": "geronimo-iia",
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "geronimo-agent-skills",
+  "description": "Agent skills by geronimo-iia — research, PDF extraction, coding agents, and more.",
   "owner": {
-    "name": "geronimo-iia"
+    "name": "geronimo-iia",
+    "url": "https://github.com/geronimo-iia"
   },
   "plugins": [
     {
       "name": "geronimo-skills",
-      "source": "https://raw.githubusercontent.com/geronimo-iia/agent-skills/main/.claude-plugin/plugin.json"
+      "description": "Skills for knowledge-base research, PDF extraction, coding agent orchestration, oracle review, and summarization.",
+      "source": "./",
+      "category": "productivity"
     }
   ]
 }

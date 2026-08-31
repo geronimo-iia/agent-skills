@@ -26,6 +26,9 @@ claude --plugin-dir ./agent-skills
 | [pdf-parse](skills/pdf-parse/SKILL.md) | Dual-path PDF extraction: xberg for machine-readable PDFs, marker-pdf for scanned/image PDFs, pdftotext fallback |
 | [kb-conventions](skills/kb-conventions/SKILL.md) | Canonical KB layout, source.md schema, confidence annotation markers, analysis frontmatter, synthesis impact rules |
 | [anti-slop](skills/anti-slop/SKILL.md) | Strip AI slop from written artifacts — structural rules, slop-pattern detection, formatting rules, self-audit checklist |
+| [coding-agent](skills/coding-agent/SKILL.md) | Orchestrate Claude Code as background processes — parallel PR reviews, parallel issue fixing with git worktrees |
+| [oracle](skills/oracle/SKILL.md) | Second-model review pattern: bundle prompt + files for cross-validation, debugging, or independent analysis |
+| [summarize](skills/summarize/SKILL.md) | Composable pipeline for summarizing URLs, PDFs, audio, and YouTube — llm + markitdown + Jina Reader + fabric |
 
 ## License
 

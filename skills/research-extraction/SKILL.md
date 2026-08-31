@@ -8,7 +8,7 @@ description: >-
   confidence-annotated claims, cross-document tracing, and reviewer-gated
   progression. Do NOT use for single-paper analysis — use research-paper instead.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Research Extraction
@@ -20,12 +20,34 @@ Multi-axis, confidence-annotated extraction from a research corpus using a
 **Workflow** that fans out extractor subagents and gates progression through
 a reviewer agent after each axis.
 
+## Prerequisites
+
+Add to `.claude/settings.json` (or `.claude/settings.local.json`) before running:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(xberg *)",
+      "Bash(uvx marker-pdf *)",
+      "Bash(curl *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(cat *)"
+    ]
+  }
+}
+```
+
+For fully unattended runs (CI, cron), launch the Claude Code session with `--dangerously-skip-permissions` instead.
+
 ## When to use
 
 - Multiple raw source files (theses, papers, reports) covering one system
 - Claims must be traceable to exact source sections with confidence markers
 - Extraction spans multiple axes too large for one context window
 - You want reviewer-gated, disk-persisted progression (not manual session seeds)
+- Resuming a partial run — pass `resumeFromRunId` (preferred over manual restart; completed phases return from cache instantly)
 
 ## Core architecture
 
@@ -50,6 +72,10 @@ Reviewer is a **separate agent** — independent read of the output file, no sha
 
 ## Invoking the skill
 
+Before building `args`, ask the user two questions:
+1. **"Should the workflow continue past phase failures, or halt on first failure?"** — sets `continueOnFailure`
+2. **"Should a writing quality (anti-slop) pass run over each output document?"** — if yes, set `antislopSkillPath` to the absolute path of `anti-slop/SKILL.md` Set `continueOnFailure: true` for unattended/autonomous runs, `false` (default) for interactive runs where you want to inspect failures immediately.
+
 When the user says "run research extraction on <corpus>", execute this workflow:
 
 ```javascript
@@ -66,6 +92,7 @@ export const meta = {
     { title: 'Algorithms', detail: 'extract-algorithms.md' },
     { title: 'Forms', detail: 'extract-forms.md' },
     { title: 'Formalization', detail: 'Code sketches for all SKETCH NEEDED markers' },
+    { title: 'Anti-slop', detail: 'Writing quality pass over all axis output files' },
   ],
 }
 
@@ -84,12 +111,13 @@ export const meta = {
 //     outputFile: string,       // absolute path for this axis output
 //     extractionSpec: string,   // what to extract (H2/H3 structure, tables, etc.)
 //   }[],
+//   continueOnFailure?: boolean, // if true, log failed phases and continue instead of halting
+//   antislopSkillPath?: string,  // absolute path to anti-slop/SKILL.md; if provided, runs a final anti-slop pass over all axis output files
 // }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const STATUS_FILE = `${args.outputDir}/extraction-status.md`
-const RUNID_FILE  = `${args.outputDir}/extraction-runid.txt`
 
 async function writeStatus(currentPhase, completed, failed, notes) {
   const lines = [
@@ -99,7 +127,7 @@ async function writeStatus(currentPhase, completed, failed, notes) {
     `completed: [${completed.join(', ')}]`,
     `failed: [${failed.join(', ')}]`,
     notes ? `notes: ${notes}` : '',
-  ].filter(l => l !== undefined)
+  ].filter(Boolean)
   await agent(`Write this exact content to ${STATUS_FILE}:\n\n${lines.join('\n')}`,
     { label: 'write-status', phase: currentPhase })
 }
@@ -110,13 +138,6 @@ async function writeIssues(phaseName, issues) {
   await agent(`Write this exact content to ${path}:\n\n${content}`,
     { label: `write-issues:${phaseName}`, phase: phaseName })
 }
-
-// Save runId immediately so the user can resume on failure.
-// The Workflow tool returns the runId in the tool result — main agent should
-// read extraction-runid.txt after launch and save it, or pass it via args.
-// Here we write a placeholder; the invoking agent should overwrite with the real runId.
-await agent(`Write "${args.runId || 'unknown — check Workflow tool result'}" to ${RUNID_FILE}`,
-  { label: 'save-runid', phase: 'Acquisition' })
 
 const completedPhases = []
 const failedPhases = []
@@ -141,19 +162,42 @@ Divergence/absence markers:
 - > ∅ NOT FOUND IN SOURCES: — source is silent (do not omit — absence is data)
 `
 
-const REVIEWER_CHECKLIST = `
-Reviewer checklist — return JSON {pass: bool, issues: string[]}:
-- Every H2 section has at least one [DIRECT] or [INFERRED] citation somewhere in its body OR in the first H3 sub-section beneath it (citations in sub-sections satisfy the H2 requirement — do not fail an H2 whose content lives in labelled H3 sub-sections that each carry their own citations)
-- No [SPECULATIVE] claim without > ⚠ SPECULATIVE: block
-- No [INFERRED] claim missing exact source section numbers (or exact H2/H3 heading in quotes for wiki files: §"Heading Name")
+// Shared quality rules — used by both extractor self-check and reviewer checklist.
+const QUALITY_RULES = `
+- Every section has at least one [DIRECT] or [INFERRED] citation in its body OR in the first H3 sub-section beneath it (citations in sub-sections satisfy the parent requirement — do not fail a section whose content lives in labelled sub-sections that each carry their own citations)
+- No [SPECULATIVE] claim without > ⚠ SPECULATIVE: block immediately below
+- No [INFERRED] claim without exact source section numbers (§N.N) or exact heading in quotes for wiki files (§"Heading Name") — if unavailable, downgrade to [SPECULATIVE]
 - Every silent extraction point marked > ∅ NOT FOUND IN SOURCES: as a standalone blockquote (not only in a table cell)
-- Every ∅ appearing in a table cell also has a standalone > ∅ NOT FOUND IN SOURCES: blockquote immediately after the table
+- Every ∅ in a table cell also has a standalone > ∅ NOT FOUND IN SOURCES: blockquote immediately after the table
 - Cross-document data-flow table Document column cites original sources (thesis, paper, wiki/ slug) — NOT the current extraction file itself
 - All DIVERGES FROM KB and NEW flags present where needed
+`
+
+const AXIS_REVIEWER_CHECKLIST = `
+Reviewer checklist — return JSON {pass: bool, issues: string[]}:
+${QUALITY_RULES}
 - Cross-document data-flow table present and complete at end of document
-- No code sketches outside formalization pass section (mark <!-- SKETCH NEEDED: ... --> instead)
 - File written to disk and non-empty
 - Return ALL issues found — be exhaustive. Do not stop at 3–5. A pass means zero issues remain.
+`
+
+const FORM_REVIEWER_CHECKLIST = `
+Reviewer checklist — return JSON {pass: bool, issues: string[]}:
+- Every <!-- SKETCH NEEDED: ... --> placeholder has a corresponding sketch in ## Rust Sketches (formalization pass) at the end of its file
+- Each sketch cites the claim it formalizes with section reference and confidence marker [DIRECT], [INFERRED], or [SPECULATIVE]
+- No sketches appear outside the ## Rust Sketches (formalization pass) section
+- Files are written to disk and non-empty
+- Return ALL issues found — be exhaustive. Do not stop at 3–5. A pass means zero issues remain.
+`
+
+const STEP0_REVIEWER_CHECKLIST = `
+Reviewer checklist — return JSON {pass: bool, issues: string[]}:
+- Reading summary has exactly one paragraph per source file
+- Each paragraph states: scope, contradictions noticed, axes the source is silent on
+- Working memory dump is comprehensive — includes named entities, message types,
+  equations, agent names, algorithm names, each marked with source section number
+- Both files are non-empty and written to disk
+- Return ALL issues found — be exhaustive. A pass means zero issues remain.
 `
 
 const RESULT_SCHEMA = {
@@ -195,8 +239,11 @@ ${src.url  ? `   curl -L "${src.url}" -o "${sourceDir}/original.pdf"` : `   cp "
 3. Detect PDF type:
    xberg detect "${sourceDir}/original.pdf"
 4. Extract:
-   - Machine-readable: xberg extract "${sourceDir}/original.pdf" --format markdown --output "${extractedPath}"
-   - Scanned/image: uvx marker-pdf marker_single "${sourceDir}/original.pdf" --output_dir "${sourceDir}/marker-out/" then move the produced .md to ${extractedPath}
+   - Machine-readable: xberg extract "${sourceDir}/original.pdf" --content-format markdown --output "${extractedPath}"
+   - Scanned/image:
+       uvx marker-pdf marker_single "${sourceDir}/original.pdf" --output_dir "${sourceDir}/marker-out/"
+       then: mv "${sourceDir}/marker-out/original/original.md" "${extractedPath}"
+       (marker-pdf writes <input-stem>.md inside <output_dir>/<input-stem>/ — move it to extracted.md)
 
 ## Step C — Create source.md (skip if ${sourceMdPath} already exists)
 Write ${sourceMdPath} with this frontmatter:
@@ -226,6 +273,10 @@ Leave summary, tldr, tags, claims, concepts empty — populated after analysis.
 phase('Step 0')
 
 const sourcePaths = acquiredSources.filter(Boolean).join('\n  ')
+if (!sourcePaths) {
+  log('Acquisition failed — no sources extracted. Check review-issues files.')
+  return { status: 'failed', phase: 'Acquisition', issues: ['All source acquisitions failed'] }
+}
 const kbPaths = (args.kb || []).join('\n  ')
 
 let step0Result = null
@@ -238,10 +289,14 @@ while (!step0Result?.pass && step0Attempts < 3) {
     ? `\n\nPrevious attempt had these issues — fix them:\n${step0Result.issues.map(i => `- ${i}`).join('\n')}`
     : ''
 
+  const skipStep0 = step0Attempts === 1
+    ? `\n\nIDEMPOTENCY CHECK: First check if BOTH files below already exist and are non-empty.\nIf they do, skip writing — go directly to the context window discipline note and stop.\n`
+    : ''
+
   await agent(`
 You are a research extraction assistant. Read ALL source documents listed below.
 Write TWO files to disk, then stop. Do NOT begin any extraction axis document yet.
-
+${skipStep0}
 ## Source documents — read ALL before writing anything
   ${sourcePaths}
 
@@ -277,14 +332,7 @@ Read these two files:
   ${args.outputDir}/step0-reading-summary.md
   ${args.outputDir}/step0-working-memory-dump.md
 
-Check:
-- Reading summary has one paragraph per source file
-- Each paragraph states scope, contradictions noticed, and silent axes
-- Working memory dump is comprehensive — has named entities, message types, equations,
-  agent names, algorithm names with section numbers
-- Both files are non-empty and written to disk
-
-${REVIEWER_CHECKLIST}
+${STEP0_REVIEWER_CHECKLIST}
 
 Also extract into confirmed_facts: a markdown summary of the most important facts
 from the working memory dump, organized by topic. This will seed the axis agents.
@@ -296,7 +344,8 @@ if (!step0Result?.pass) {
   failedPhases.push('Step 0')
   await writeStatus('Step 0', completedPhases, failedPhases, 'failed after 3 attempts')
   log('Step 0 failed — issues written to review-issues-step-0.md')
-  return { status: 'failed', phase: 'Step 0', issues: step0Result?.issues }
+  if (!args.continueOnFailure) return { status: 'failed', phase: 'Step 0', issues: step0Result?.issues }
+  log('continueOnFailure=true — proceeding with empty confirmed facts')
 }
 
 completedPhases.push('Step 0')
@@ -369,13 +418,7 @@ ${CONFIDENCE_RULES}
 - For KB wiki files (which have no numbered sections), cite exact H2/H3 heading text in quotes: §"Heading Name" — never cite a wiki file without a heading anchor
 
 ## Pre-write self-check (mandatory — verify draft satisfies ALL before writing to disk)
-- Every H2 section has at least one [DIRECT] or [INFERRED] citation in its body OR in its first H3
-- No [INFERRED] without exact section numbers (§N.N) or exact H2/H3 heading in quotes for wiki files
-- No [SPECULATIVE] without > ⚠ SPECULATIVE: block immediately below
-- Every silent extraction point has a standalone > ∅ NOT FOUND IN SOURCES: blockquote
-- Every ∅ in a table cell also has a standalone > ∅ NOT FOUND IN SOURCES: blockquote after the table
-- Cross-document data-flow table Document column cites original sources only — not this file
-- All KB wiki citations include exact heading anchor §"Heading Name"
+${QUALITY_RULES}
 Fix any failures before writing.
 
 ## Context window discipline
@@ -397,7 +440,7 @@ Read the extraction document that was just written:
 Also read the confirmed working memory dump for reference:
   ${args.outputDir}/step0-working-memory-dump.md
 
-${REVIEWER_CHECKLIST}
+${AXIS_REVIEWER_CHECKLIST}
 
 Also extract:
 - confirmed_facts: all confirmed facts from this document (for subsequent axes)
@@ -411,7 +454,9 @@ Also extract:
     failedPhases.push(axis.name)
     await writeStatus(axis.name, completedPhases, failedPhases, 'failed after 3 attempts')
     log(`${axis.name} failed — issues written to review-issues-${axis.name.toLowerCase()}.md`)
-    return { status: 'failed', phase: axis.name, issues: axisResult?.issues }
+    if (!args.continueOnFailure) return { status: 'failed', phase: axis.name, issues: axisResult?.issues }
+    log(`continueOnFailure=true — skipping ${axis.name}, continuing with remaining axes`)
+    continue
   }
 
   // Carry confirmed facts forward
@@ -471,15 +516,7 @@ You are a reviewer for the formalization pass.
 Read all extraction documents:
 ${axisFiles}
 
-Check:
-- Every <!-- SKETCH NEEDED: ... --> placeholder has a corresponding sketch in
-  ## Rust Sketches (formalization pass) at the end of its file
-- Each sketch cites the claim it formalizes with section reference
-- Each sketch carries a confidence marker [DIRECT], [INFERRED], or [SPECULATIVE]
-- No sketches appear outside the formalization pass section
-- Files are written to disk
-
-${REVIEWER_CHECKLIST}
+${FORM_REVIEWER_CHECKLIST}
   `, { label: 'formalization-reviewer', phase: 'Formalization', schema: RESULT_SCHEMA })
 }
 
@@ -488,18 +525,38 @@ if (!formResult?.pass) {
   failedPhases.push('Formalization')
   await writeStatus('Formalization', completedPhases, failedPhases, 'failed after 3 attempts')
   log('Formalization failed — issues written to review-issues-formalization.md')
-  return { status: 'failed', phase: 'Formalization', issues: formResult?.issues }
+  if (!args.continueOnFailure) return { status: 'failed', phase: 'Formalization', issues: formResult?.issues }
+  log('continueOnFailure=true — proceeding to final summary with failed formalization')
 }
 
 completedPhases.push('Formalization')
 await writeStatus('Formalization', completedPhases, failedPhases, 'complete')
 log('Formalization confirmed ✓')
 
+// ── Anti-slop pass (optional) ─────────────────────────────────────────────────
+if (args.antislopSkillPath) {
+  phase('Anti-slop')
+  await parallel(args.axes.map(axis => () => agent(`
+You are a writing quality editor. Apply the anti-slop rules to improve this document.
+
+## Anti-slop skill — read this file first for the full checklist
+${args.antislopSkillPath}
+
+## Document to improve
+${axis.outputFile}
+
+Read the skill file, then read the document, apply all improvements in-place, and write
+the improved version back to disk. Do NOT change any citation markers, confidence annotations,
+blockquotes, code blocks, or SKETCH NEEDED comments — only prose quality.
+  `, { label: `anti-slop:${axis.name}`, phase: 'Anti-slop' })))
+  log('Anti-slop pass complete ✓')
+}
+
 // ── Final summary ─────────────────────────────────────────────────────────────
 return {
-  status: 'complete',
+  status: failedPhases.length > 0 ? 'partial' : 'complete',
+  failedPhases,
   statusFile: STATUS_FILE,
-  runIdFile: RUNID_FILE,
   files: [
     `${args.outputDir}/step0-reading-summary.md`,
     `${args.outputDir}/step0-working-memory-dump.md`,
@@ -553,26 +610,27 @@ Pass `args` to the Workflow tool as a JSON object:
 
 Adjust `axes` array to match your corpus. Add or remove axes freely.
 
-`topic` is the absolute path to the topic root. `rawSources` drives the Acquisition phase — each entry becomes `topic/sources/<slug>/`. Extraction runs `pdf-parse` per source; `source.md` is created with draft metadata. Already-acquired sources (existing `extracted.md`) are skipped automatically.
+`topic` is the absolute path to the topic root. `rawSources` drives the Acquisition phase — each entry becomes `topic/sources/<slug>/`. Each source is extracted via `xberg` (machine-readable PDFs) or `marker-pdf` (scanned/image PDFs); `source.md` is created with draft metadata. Already-acquired sources (existing `extracted.md`) are skipped automatically.
 `outputDir` maps to `<topic>/drafts/` — all working extraction documents land there, not in `synthesis/`.
 
 ## Confidence annotation quick reference
 
-See `kb-conventions` skill for the canonical marker table and rules.
-Summary for inline reference in agent prompts:
+See `kb-conventions` skill — `## Confidence annotation` section for the canonical marker table and rules.
+
+The `CONFIDENCE_RULES` constant in the workflow script above is the inline copy injected into agent prompts (agents cannot invoke skills directly).
 
 ## Monitoring and resume
 
 While the workflow runs, check progress with:
 ```bash
 cat <outputDir>/extraction-status.md        # current phase, completed, failed
-cat <outputDir>/extraction-runid.txt        # runId for resuming
 cat <outputDir>/review-issues-<axis>.md     # why a phase failed
 ```
 
-To resume a failed run, pass the saved runId to the Workflow tool:
+To resume a failed run, copy the `runId` from the Workflow tool result (returned when you launched it),
+then pass it back:
 ```json
-{ "resumeFromRunId": "<id from extraction-runid.txt>" }
+{ "resumeFromRunId": "<runId from Workflow tool result>" }
 ```
 Completed agent() calls return from cache instantly; only failed/new calls re-run.
 
@@ -594,10 +652,10 @@ Completed agent() calls return from cache instantly; only failed/new calls re-ru
 → Reviewer is always a separate `agent()` call — never inline with extractor.
 
 **Proceeding to next axis on failed review**
-→ Workflow loop retries up to 3 times then halts with `status: 'failed'`.
+→ Default: workflow halts after 3 retries with `status: 'failed'`. Set `continueOnFailure: true` in args to log and continue instead; final result will be `status: 'partial'` with `failedPhases` list.
 
-**H2 section body has no citation (content only in H3 sub-sections)**
-→ Citations in H3 sub-sections satisfy the H2 requirement. Reviewer must not fail an H2 whose claims live in labelled H3 sub-sections that each carry their own citations.
+**Section body has no citation (content only in sub-sections)**
+→ Citations in H3 sub-sections satisfy the parent section requirement. Reviewer must not fail a section whose claims live in labelled sub-sections that each carry their own citations.
 
 **∅ only in a table cell, no standalone blockquote**
 → Every ∅ in a table must ALSO have a `> ∅ NOT FOUND IN SOURCES:` blockquote immediately after the table.

@@ -6,7 +6,7 @@ description: >-
   schema. Read this skill whenever writing or reviewing any KB document.
   Referenced by research-paper and research-extraction.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # KB Conventions
@@ -82,12 +82,18 @@ Every non-trivial claim in a KB document carries one marker:
 
 | Situation | Marker | Required extra |
 |---|---|---|
-| Verbatim or near-verbatim from source | `[DIRECT]` | Fenced `quote` block with exact passage |
+| Verbatim or near-verbatim from source | `[DIRECT]` | Exact passage in a fenced blockquote: `> "exact text"` or ` ```quote ` block |
 | Derived from 2+ passages | `[INFERRED]` | All section numbers + one-sentence reasoning |
 | Plausible, not grounded in specific passage | `[SPECULATIVE]` | `> ⚠ SPECULATIVE:` block below the claim |
-| Source is silent on this topic | — | `> ∅ NOT FOUND IN SOURCE:` + which sources checked |
+| Source is silent on this topic | — | `> ∅ NOT FOUND IN SOURCES:` + which sources checked |
 
 Absence is data — always record when a source does not address a topic.
+
+**∅ in table cells:** if a `∅` shorthand appears inside a table cell, also add a standalone blockquote immediately after the table:
+```
+> ∅ NOT FOUND IN SOURCES: <which sources checked, what topic>
+```
+The table cell alone is not sufficient — the standalone blockquote is required.
 
 ## KB divergence markers
 
@@ -97,7 +103,7 @@ Use these when a claim intersects with existing KB content:
 |---|---|
 | `> ⚠ DIVERGES FROM KB:` | Contradicts or refines an existing KB claim |
 | `> ✦ NEW:` | Information not present anywhere in the KB |
-| `> ∅ NOT FOUND IN SOURCE:` | Source is silent on a topic the KB covers |
+| `> ∅ NOT FOUND IN SOURCES:` | Source is silent on a topic the KB covers |
 
 ## Analysis frontmatter schema
 
@@ -133,7 +139,7 @@ After writing or updating an analysis, check existing `<topic>/synthesis/` docum
 
 - Does this source introduce concepts not yet in the synthesis? Flag `✦ NEW`
 - Does it contradict or refine existing claims? Flag `⚠ DIVERGES FROM KB`
-- Is it silent on key synthesis topics? Flag `∅ NOT FOUND IN SOURCE`
+- Is it silent on key synthesis topics? Flag `∅ NOT FOUND IN SOURCES`
 
 If impact is significant:
 - Small addition → update the synthesis document directly

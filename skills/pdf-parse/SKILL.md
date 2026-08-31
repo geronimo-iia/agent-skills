@@ -7,7 +7,7 @@ description: >-
   (OCR + layout detection). Includes tool installation, update, and cleanup.
   Use before any task that requires reading PDF content.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # PDF Parsing
@@ -79,7 +79,7 @@ pdfinfo "<path/to/file.pdf>"
 **Decision rule:**
 
 - pdfinfo shows `Pages: N` and text content present (non-zero `Characters:`) → Step 3A (xberg)
-- pdfinfo shows `Characters: 0` or very low → Step 3B (marker-pdf, likely scanned)
+- pdfinfo shows `Characters: 0` or < 100 → Step 3B (marker-pdf, likely scanned)
 - xberg unavailable → Step 3B (marker-pdf) or Step 3C (pdftotext fallback)
 - Neither tool available → Step 3C (pdftotext fallback)
 

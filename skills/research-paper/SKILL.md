@@ -7,7 +7,7 @@ description: >-
   a research paper into the knowledge base. Do NOT use for general web pages or blog
   posts. For multi-source deep extraction, use research-extraction instead.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Research Paper Processing
@@ -18,6 +18,24 @@ Produces confidence-annotated claims traceable to exact source sections.
 
 Apply `kb-conventions` skill for annotation markers, KB directory layout,
 frontmatter schema, and synthesis impact rules.
+
+## Prerequisites
+
+Add to `.claude/settings.json` before running:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(xberg *)",
+      "Bash(uvx marker-pdf *)",
+      "Bash(curl *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)"
+    ]
+  }
+}
+```
 
 ## When to use
 
@@ -60,7 +78,7 @@ Leave `tldr`, `claims`, `concepts` empty — populated after Step 4.
 Use the `pdf-parse` skill to extract text. It selects the right tool automatically
 (xberg for machine-readable, marker-pdf via uvx for scanned) and handles tool installation.
 
-For academic papers, prefer marker-pdf with `--use_llm --force_ocr` for best quality.
+For academic papers, pass `--use_llm --force_ocr` to the `pdf-parse` skill for best quality on scanned sources.
 
 Output goes to `<topic>/sources/<slug>/extracted.md`.
 
@@ -74,16 +92,21 @@ Read `<topic>/sources/<slug>/extracted.md` and any existing KB documents in
 
 1. **Publication details** — title, authors, year, venue, DOI
 2. **Core thesis** — main research question and central claim in 2–3 sentences `[DIRECT]`
-3. **Key contributions** — bullet list, each with `[DIRECT]` or `[INFERRED]` citation
+3. **Key contributions** — bullet list, each with `[DIRECT]`, `[INFERRED]`, or `[SPECULATIVE]` citation
 4. **Mathematical foundations** — equations, proofs, formal definitions (if present)
 5. **Algorithms** — pseudocode or step-by-step for all algorithms, each with section reference
 6. **Architecture / system design** — component relationships, diagrams described in prose
 7. **Experimental results** — datasets, metrics, key findings with `[DIRECT]` citations
 8. **Limitations and open problems** — what the paper acknowledges as unsolved
-9. **Relation to existing KB** — cross-reference with `<topic>/analysis/` and `<topic>/synthesis/`; flag `⚠ DIVERGES FROM KB` or `✦ NEW` where relevant
+9. **Relation to existing KB** — cross-reference with `<topic>/analysis/` and `<topic>/synthesis/`; use blockquote markers `> ⚠ DIVERGES FROM KB:` or `> ✦ NEW:` where relevant
 10. **Glossary** — domain-specific terms introduced, each with `[DIRECT]` definition
 
-## Step 4b — Update source.md
+## Step 4b — Apply anti-slop
+
+Apply the `anti-slop` skill to `<topic>/analysis/<slug>.md` before proceeding.
+Do NOT modify citation markers, confidence annotations, blockquotes, or code blocks — prose quality only.
+
+## Step 4c — Update source.md
 
 After completing the analysis, update `<topic>/sources/<slug>/source.md`:
 
@@ -91,7 +114,7 @@ After completing the analysis, update `<topic>/sources/<slug>/source.md`:
 - `status`: `active` (was `draft`)
 - `concepts`: slugs of any `<topic>/synthesis/` pages this source informs
 - `sources`: slugs of cited papers if this is a survey
-- `confidence`: raise to 0.8–1.0 if claims are verified `[DIRECT]`; keep at 0.5 if mostly `[INFERRED]`
+- `confidence`: 0.8–1.0 if claims are verified `[DIRECT]`; 0.5–0.7 if mostly `[INFERRED]`; 0.1–0.4 if mostly `[SPECULATIVE]`
 - `claims`: add 3–7 key claims from the analysis using the claim schema in `kb-conventions`
 
 ## Step 5 — Update analysis index

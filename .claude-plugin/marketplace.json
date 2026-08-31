@@ -1,12 +1,12 @@
 {
-  "name": "agent-skills",
+  "name": "geronimo-iia",
   "owner": {
     "name": "geronimo-iia"
   },
   "plugins": [
     {
       "name": "geronimo-skills",
-      "source": "https://github.com/geronimo-iia/agent-skills"
+      "source": "https://raw.githubusercontent.com/geronimo-iia/agent-skills/main/.claude-plugin/plugin.json"
     }
   ]
 }

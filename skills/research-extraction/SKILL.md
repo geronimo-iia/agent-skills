@@ -164,7 +164,7 @@ Divergence/absence markers:
 
 // Shared quality rules — used by both extractor self-check and reviewer checklist.
 const QUALITY_RULES = `
-- Every section has at least one [DIRECT] or [INFERRED] citation in its body OR in the first H3 sub-section beneath it (citations in sub-sections satisfy the parent requirement — do not fail a section whose content lives in labelled sub-sections that each carry their own citations)
+- Every section has at least one [DIRECT] or [INFERRED] citation in its body OR in the first H3 sub-section beneath it (citations in sub-sections satisfy the parent requirement — do not fail a section whose content lives in labelled sub-sections that each carry their own citations; sections whose primary content is a structural comparison or data-flow table satisfy this requirement via table column attribution such as Document/Source/paper-ref columns — do not require inline [DIRECT]/[INFERRED] markers in the prose of such sections)
 - No [SPECULATIVE] claim without > ⚠ SPECULATIVE: block immediately below
 - No [INFERRED] claim without exact source section numbers (§N.N) or exact heading in quotes for wiki files (§"Heading Name") — if unavailable, downgrade to [SPECULATIVE]
 - Every silent extraction point marked > ∅ NOT FOUND IN SOURCES: as a standalone blockquote (not only in a table cell)
@@ -173,9 +173,14 @@ const QUALITY_RULES = `
 - All DIVERGES FROM KB and NEW flags present where needed
 `
 
+const hasKB = (args.kb || []).length > 0
+const QUALITY_RULES_FOR_REVIEWER = hasKB
+  ? QUALITY_RULES
+  : QUALITY_RULES.split('\n').filter(l => !l.includes('DIVERGES FROM KB')).join('\n')
+
 const AXIS_REVIEWER_CHECKLIST = `
 Reviewer checklist — return JSON {pass: bool, issues: string[]}:
-${QUALITY_RULES}
+${QUALITY_RULES_FOR_REVIEWER}
 - Cross-document data-flow table present and complete at end of document
 - File written to disk and non-empty
 - Return ALL issues found — be exhaustive. Do not stop at 3–5. A pass means zero issues remain.
@@ -418,7 +423,7 @@ ${CONFIDENCE_RULES}
 - For KB wiki files (which have no numbered sections), cite exact H2/H3 heading text in quotes: §"Heading Name" — never cite a wiki file without a heading anchor
 
 ## Pre-write self-check (mandatory — verify draft satisfies ALL before writing to disk)
-${QUALITY_RULES}
+${QUALITY_RULES_FOR_REVIEWER}
 Fix any failures before writing.
 
 ## Context window discipline

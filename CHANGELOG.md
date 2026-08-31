@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-08-31
+
+### Added
+
+- `coding-agent` skill — orchestrate Claude Code as background processes; parallel PR reviews via `git diff` refs; parallel issue fixing with git worktrees + tmux
+- `oracle` skill v0.3.0 — second-model cross-validation pattern; `code2prompt` as recommended bundler (`--tokens`, `--diff`, `--include`/`--exclude`, `--template`); exhaustive prompt construction discipline (top/middle/bottom structure); Agent tool model override as fallback
+- `summarize` skill v1.1.0 — composable pipeline (llm + markitdown + Jina Reader + fabric); URL via `curl r.jina.ai`; PDF via `uvx markitdown`; YouTube/audio via `summarize` CLI or `yt-dlp + whisper`; `fabric` patterns (`extract_wisdom`, `extract_ideas`, `summarize`); local model support via `llm-ollama`
+
+### Changed
+
+- `.claude-plugin/plugin.json` — renamed plugin from `agent-skills` to `geronimo-skills`; `agent-skills` name is reserved by Anthropic for official marketplace plugins
+- `.claude-plugin/marketplace.json` — renamed plugin entry to `geronimo-skills`; fixed `source` from relative `"./"` to absolute `"https://github.com/geronimo-iia/agent-skills"` (relative path fails when fetched from GitHub)
+- README — updated install command to `geronimo-skills@geronimo-iia`; added coding-agent, oracle, summarize to skills table
+
 ## [1.1.0] - 2026-08-26
 
 ### Added

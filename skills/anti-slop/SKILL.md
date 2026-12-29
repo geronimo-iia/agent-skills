@@ -112,8 +112,16 @@ status that doesn't exist.
 
 ## Code artifact rules
 
+
 **No restate comments.** Comment only the why — hidden constraint, non-obvious
 invariant, workaround for a specific bug. Never describe what the code does.
+
+**No ASCII section banners.** Never use box-drawing characters, dash dividers
+(`// ----`), or decorative block headers to separate code sections. Use module
+structure, whitespace, or doc comments instead.
+
+**No emojis in code.** Strip emojis from comments, log messages, error strings,
+and test assertions. Plain text only.
 
 **No single-caller abstractions.** No interface, wrapper, or helper with one
 caller unless re-use is certain.
@@ -141,3 +149,5 @@ Run before finalizing any written artifact:
 - [ ] No bold used decoratively
 - [ ] No tables where a list or sentence suffices
 - [ ] No concept inflation (unnecessary capitalization)
+- [ ] No restate comments, ASCII banners, or emojis in code
+- [ ] No single-caller abstractions or unused flags

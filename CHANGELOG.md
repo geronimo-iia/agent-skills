@@ -4,7 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+
+## [1.4.0] -  [Unreleased]
+
+### Changed
+
+- `research-extraction` skill — replaced Workflow script with a plain-language execution protocol; corpus-index replaces working-memory dump; axis extraction now uses targeted line-range reads; review gate is a separate verification pass; `extraction-state.json` tracks resumable state; formalization and anti-slop phases retained
+- `research-paper` skill v0.6.0 — simplified prerequisites (removed settings.json block); slug naming convention documented; arXiv `/abs/` → `/pdf/` rewrite noted; `pdf-parse` escalation path clarified; analysis sections marked optional where appropriate; synthesis impact step made actionable
+- `oracle` skill v0.3.0 — removed dated Agent tool / Workflow script Option B; `code2prompt` is now the sole documented approach
+- `summarize` skill v2.0.0 — rewritten around `summarize` CLI as primary tool; introduced host-agent reasoning mode (`--extract --plain`) vs. local stack delegation; `markitdown` + `llm` demoted to zero-install fallback; `fabric` patterns retained via pipe
+
+### Removed
+
+- `coding-agent` skill — obsolete; Claude Code's native subagent (Task tool) and `--print` flag cover all documented patterns
 
 ## [1.3.0] - 2026-08-31
 

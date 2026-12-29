@@ -1,16 +1,16 @@
 {
   "name": "geronimo-skills",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Skills for knowledge-base research, PDF extraction, and slop-free writing.",
   "author": { "name": "geronimo-iia" },
   "license": "MIT",
   "repository": "https://github.com/geronimo-iia/agent-skills",
-  "keywords": ["skills", "research", "knowledge-base", "pdf", "writing", "anti-slop", "coding-agent", "oracle", "summarize", "wiki"],
+  "keywords": ["skills", "research", "knowledge-base", "pdf", "writing", "anti-slop", "oracle", "summarize", "wiki"],
   "skills": "./skills/",
   "interface": {
     "displayName": "Agent Skills",
     "shortDescription": "Research, PDF extraction, and knowledge-base management skills",
-    "longDescription": "A collection of skills for building and maintaining a structured knowledge base from academic papers and other sources.\n\nIncludes:\n\nresearch-paper: Process a single PDF or URL into a KB topic — extraction, structured analysis, confidence-annotated claims, synthesis impact.\n\nresearch-extraction: Multi-source deep extraction with multi-axis review, resumable workflow, and status tracking.\n\npdf-parse: Dual-path PDF extraction — xberg for machine-readable PDFs, marker-pdf for scanned/image PDFs, pdftotext fallback.\n\nkb-conventions: Canonical KB layout, confidence annotation markers, source.md schema, analysis frontmatter, synthesis impact rules.\n\nanti-slop: Strip AI slop patterns from written artifacts — structural rules, confidence theater, false enumeration, formatting abuse.\n\ncoding-agent: Orchestrate Claude Code as background processes — parallel PR reviews, parallel issue fixing with git worktrees.\n\noracle: Second-model review pattern — bundle prompt + files with code2prompt for cross-validation or independent analysis.\n\nsummarize: Composable pipeline for summarizing URLs, PDFs, audio, and YouTube via llm + markitdown + Jina Reader + fabric.\n\nwiki-ingest-pdf: Add one or more PDFs as first-class wiki sources — folder layout, PDF extraction, structured analysis, index update, and llm-wiki ingest. Requires llm-wiki and llm-wiki-skills.",
+    "longDescription": "A collection of skills for building and maintaining a structured knowledge base from academic papers and other sources.\n\nIncludes:\n\nresearch-paper: Process a single PDF or URL into a KB topic — extraction, structured analysis, confidence-annotated claims, synthesis impact.\n\nresearch-extraction: Multi-source deep extraction with multi-axis review, resumable workflow, and status tracking.\n\npdf-parse: Dual-path PDF extraction — xberg for machine-readable PDFs, marker-pdf for scanned/image PDFs, pdftotext fallback.\n\nkb-conventions: Canonical KB layout, confidence annotation markers, source.md schema, analysis frontmatter, synthesis impact rules.\n\nanti-slop: Strip AI slop patterns from written artifacts — structural rules, confidence theater, false enumeration, formatting abuse.\n\ncoding-agent removed — Claude Code's native subagent (Task tool) and --print flag cover all documented patterns.\n\noracle: Second-model review pattern — bundle prompt + files with code2prompt for cross-validation or independent analysis.\n\nsummarize: One-shot summaries and clean text extraction from URLs, PDFs, audio, and YouTube — summarize CLI with markitdown + fabric fallbacks.\n\nwiki-ingest-pdf: Add one or more PDFs as first-class wiki sources — folder layout, PDF extraction, structured analysis, index update, and llm-wiki ingest. Requires llm-wiki and llm-wiki-skills.",
     "developerName": "geronimo-iia",
     "category": "Productivity",
     "capabilities": [

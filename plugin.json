@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-toolkit",
+  "displayName": "Agent Research & Hygiene Toolkit",
+  "version": "1.4.0",
+  "description": "Skills for anti-slop writing, PDF extraction, second-model oracle reviews, and confidence-annotated KB research.",
+  "author": {
+    "name": "Jerome Guibert"
+  },
+  "license": "MIT",
+  "keywords": ["research", "knowledge-base", "anti-slop", "pdf", "oracle", "summarize", "wiki"],
+  "suggestedPrompts": [
+    "Run research-paper on a PDF into my knowledge base",
+    "Audit this document with anti-slop",
+    "Summarize this URL or PDF",
+    "Cross-validate this design with oracle"
+  ]
+}

@@ -1,98 +1,58 @@
 ---
 name: oracle
 description: >-
-  Second-model review pattern: bundle a prompt plus relevant files and send to
-  a separate model for cross-validation, debugging, design checks, or independent
-  analysis. Use when you want an opinion from a different model than the one
-  currently running — debugging hard problems, validating architecture decisions,
-  or getting a fresh read on a refactor.
+  Cross-validate hard bugs, architecture decisions, or refactors by packing
+  minimal relevant files with code2prompt and querying a separate model through
+  the local agentgateway. Use when stuck in a loop, verifying high-risk
+  changes, or needing an independent second opinion.
 metadata:
-  version: "0.3.0"
-  attribution: "pattern adapted from steipete/agent-skills (oracle)"
+  version: "0.4.0"
 ---
 
 # Oracle — Second-Model Review
 
-Bundle your prompt + relevant files into one "one-shot" request and send to
-another model. Treat all outputs as **advisory**: verify against the codebase
-and tests before acting.
+Bundle a cold-start brief and minimal source files with `code2prompt`, then
+send a single-shot request through the local `agentgateway` to a different
+model for independent review. Treat all oracle output as advisory; verify
+against compiler output and tests before applying changes.
 
-## When to use
+## Execution Workflow
 
-- Stuck on a hard bug and want a second opinion without sharing full context
-- Architecture decision that benefits from a fresh model's read
-- Refactor plan you want cross-validated before executing
-- Any situation where model A is too familiar with the problem to see it clearly
+1. **Select minimal files.** Pick only the files needed to reproduce or reason
+   about the issue. Never dump the entire repository.
+2. **Pack context with `code2prompt`.** Check token count (`--tokens`),
+   exclude noise, and write to `/tmp/oracle_ctx.md`:
+   ```bash
+   code2prompt src/target_module --include "*.rs" --exclude "*test*" --tokens --output-file /tmp/oracle_ctx.md
+   ```
+   Use `--diff` instead of broad directories when reviewing uncommitted changes.
+3. **Write the cold-start prompt (`/tmp/oracle_prompt.md`).** The target model
+   has zero prior context—include everything needed to answer cold:
+   - **Context:** Stack, crate/module layout, and key invariants.
+   - **Problem:** Exact compiler error, failing test, or architectural question, plus what was already tried.
+   - **Constraints:** Public API compatibility, zero-copy/perf budgets, or forbidden changes.
+   - **Output:** Request a concrete patch plan, failure modes, or ranked tradeoffs.
+4. **Query a different model via `agentgateway`.** Choose a model alias routed
+   by your gateway that differs from the active session model:
+   ```bash
+   jq -n --rawfile prompt /tmp/oracle_prompt.md --rawfile ctx /tmp/oracle_ctx.md \
+     '{
+       model: "oracle-model",
+       messages: [
+         {role: "system", content: "You are an independent senior engineer performing a cold code and architecture review. Be direct, surface hidden edge cases, and skip filler."},
+         {role: "user", content: (\(prompt + "\n\n" + \)ctx)}
+       ]
+     }' | curl -sS http://localhost:3000/v1/chat/completions \
+       -H "Content-Type: application/json" \
+       -d @- | jq -r '.choices[0].message.content' > /tmp/oracle_reply.md
+   ```
+   *(Adjust `http://localhost:3000` and `"oracle-model"` to match your gateway listener port and configured model route.)*
+5. **Verify and clean up.** Read `/tmp/oracle_reply.md`, verify every claim
+   against the codebase and test suite, then delete `/tmp/oracle_*`.
 
-## Approaches
+## Guardrails
 
-### Option A: `code2prompt` (recommended)
-
-Rust CLI — single binary, token counting, git integration, Handlebars templates.
-
-```bash
-cargo install code2prompt
-```
-
-```bash
-# Bundle dir → clipboard (default)
-code2prompt src/
-
-# Save to file
-code2prompt src/ --output-file /tmp/bundle.txt
-
-# Include/exclude patterns (glob)
-code2prompt src/ --include "*.rs" --exclude "*.test.rs"
-
-# Show token count before sending
-code2prompt src/ --tokens
-
-# Include git diff in bundle
-code2prompt . --diff
-
-# Custom Handlebars template
-code2prompt src/ --template templates/review.hbs
-```
-
-Project-level config: `.c2pconfig` at repo root.
-
-Run `code2prompt --help` for full flag reference. TUI available for interactive selection.
-
-### Option B: Agent tool with model override
-
-Within Claude Code, spawn a subagent on a different model tier:
-
-```javascript
-// In a Workflow script
-const review = await agent(
-  `Review this design: <context>. Question: <question>`,
-  { model: 'opus', label: 'second-opinion' }
-)
-```
-
-## Writing a high-signal prompt
-
-Any second-model review starts with **zero** project knowledge.
-Include everything needed to answer cold:
-
-1. **Project briefing** — stack, build/test commands, platform constraints
-2. **Where things live** — key directories, entrypoints, config files
-3. **Exact question** — what you tried, the error text verbatim
-4. **Constraints** — "don't change X", "must keep public API", "perf budget"
-5. **Desired output** — "return patch plan", "list risky assumptions", "give 3 options with tradeoffs"
-
-### Exhaustive prompt pattern (long investigations)
-
-When the problem may need multiple rounds, write a prompt that stands alone:
-
-- **Top**: 6–30 sentence project briefing + current goal
-- **Middle**: concrete repro steps + exact errors + what you already tried
-- **Bottom**: all context files needed (entrypoints, configs, key modules, docs)
-
-Make the prompt re-runnable — the model has no memory of prior exchanges.
-
-## Discipline
-
-- **Tight file set**: fewest files that contain the truth. Whole-repo dumps add noise, not signal.
-- **No secrets**: never attach `.env`, key files, auth tokens. Redact before sending.
-- **Advisory only**: verify outputs against the actual codebase before acting. The model cannot run your tests.
+- **Model diversity:** Always pick a different model family/route than the one running the current Antigravity session.
+- **No secrets:** Never include `.env`, credentials, or keys in `--include` globs.
+- **Token ceiling:** Keep bundles under ~30k tokens; narrow globs if larger.
+- **No blind edits:** Never apply oracle suggestions without running local builds and tests.
